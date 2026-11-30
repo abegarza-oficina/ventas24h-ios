@@ -1,0 +1,56 @@
+# 30-nov (Abelardo: «quiero resolverlo YA»): arma la app de iPhone de Ventas 24h en una Mac de GitHub y la sube a App Store Connect.
+# Solo a mano (workflow_dispatch), nada con horario. La llave de Apple vive en el secreto ASC_LLAVE (la guardó él; nadie la ve).
+# Los dos IDs (llave y emisor) no son secretos. Firma automática de Xcode con la llave de API (rol Administración).
+name: Ventas 24h - app de iPhone
+on:
+  workflow_dispatch:
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      KEY_ID: 85QARHG7WM
+      ISSUER_ID: 22dc2f24-8105-4be4-8b07-a5d5a205f644
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas
+        run: brew install xcodegen
+      - name: Llave de Apple (solo en esta Mac, se borra al final)
+        env:
+          LLAVE: ${{ secrets.ASC_LLAVE }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/llave"
+          printf '%s' "$LLAVE" > "$RUNNER_TEMP/llave/AuthKey_$KEY_ID.p8"
+      - name: Ícono 1024 sin transparencia
+        working-directory: .
+        run: |
+          sips -z 1024 1024 icono.png --out /tmp/i.png
+          sips -s format jpeg -s formatOptions 100 /tmp/i.png --out /tmp/i.jpg
+          sips -s format png /tmp/i.jpg --out Assets.xcassets/AppIcon.appiconset/icon-1024.png
+      - name: Proyecto
+        working-directory: .
+        run: xcodegen generate
+      - name: Compilar y firmar
+        working-directory: .
+        run: |
+          xcodebuild archive -project Ventas24h.xcodeproj -scheme Ventas24h -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/V24.xcarchive" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/llave/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" | tail -n 60
+          test -d "$RUNNER_TEMP/V24.xcarchive"
+      - name: Subir a App Store Connect
+        working-directory: .
+        run: |
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/V24.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/salida" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/llave/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" | tail -n 40
+      - name: Borrar la llave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/llave"
