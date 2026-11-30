@@ -38,7 +38,7 @@ jobs:
         run: |
           xcodebuild archive -project Ventas24h.xcodeproj -scheme Ventas24h -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/V24.xcarchive" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/llave/AuthKey_$KEY_ID.p8" \
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" | tail -n 60
