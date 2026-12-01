@@ -96,6 +96,15 @@ struct Pantalla: UIViewRepresentable {
             if let r = raiz { r.present(a, animated: true) } else { siNo() }
         }
 
+        // 1-dic (Abelardo: «me pide permiso de abrir la cámara… esperaría que fuera en la misma aplicación»): la página de ventas24h.com
+        // ya tiene permiso; iOS pregunta UNA sola vez por la app (NSCameraUsageDescription) y la página no vuelve a preguntar.
+        @available(iOS 15.0, *)
+        func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
+                     type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+            let h = origin.host.lowercased()
+            decisionHandler(h == "ventas24h.com" || h.hasSuffix(".ventas24h.com") ? .grant : .prompt)
+        }
+
         // Sin internet: una pantalla clara con botón para reintentar (no la página de error en blanco).
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             let html = """
